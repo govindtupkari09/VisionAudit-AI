@@ -1,0 +1,39 @@
+{
+    "available_metrics": [
+        "Loss/Train",
+        "Loss/Validation",
+        "Accuracy/Train",
+        "Accuracy/Validation"
+    ],
+    "epochs_logged": 15,
+    "Loss/Train": {
+        "first": 1.146,
+        "latest": 0.8534,
+        "best": 0.8534,
+        "steps": 15,
+        "latest_step": 15
+    },
+    "Loss/Validation": {
+        "first": 1.0954,
+        "latest": 0.8482,
+        "best": 0.8108,
+        "steps": 15,
+        "latest_step": 15
+    },
+    "Accuracy/Train": {
+        "first": 0.4902,
+        "latest": 0.6392,
+        "best": 0.6392,
+        "steps": 15,
+        "latest_step": 15
+    },
+    "Accuracy/Validation": {
+        "first": 0.5169,
+        "latest": 0.6629,
+        "best": 0.6742,
+        "steps": 15,
+        "latest_step": 15
+    },
+    "best_validation_accuracy": 0.6742,
+    "best_validation_loss": 0.8108
+}

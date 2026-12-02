@@ -1,0 +1,68 @@
+{
+    "original_images": 150,
+    "processed_images": 300,
+    "total_annotations": 1778,
+    "class_distribution": {
+        "resistors": 438,
+        "capacitors": 466,
+        "ics": 118,
+        "connectors": 756
+    },
+    "small_box_threshold_pixels": 1024,
+    "small_boxes_below_1024_pixels": 22,
+    "small_box_percentage": 1.24,
+    "small_box_examples": [
+        {
+            "annotation_id": 394,
+            "category": "resistors",
+            "area": 895.49
+        },
+        {
+            "annotation_id": 397,
+            "category": "resistors",
+            "area": 608.6
+        },
+        {
+            "annotation_id": 398,
+            "category": "resistors",
+            "area": 728.28
+        },
+        {
+            "annotation_id": 410,
+            "category": "resistors",
+            "area": 895.49
+        },
+        {
+            "annotation_id": 413,
+            "category": "resistors",
+            "area": 608.6
+        },
+        {
+            "annotation_id": 414,
+            "category": "resistors",
+            "area": 728.28
+        },
+        {
+            "annotation_id": 764,
+            "category": "capacitors",
+            "area": 941.49
+        },
+        {
+            "annotation_id": 785,
+            "category": "capacitors",
+            "area": 941.49
+        },
+        {
+            "annotation_id": 1030,
+            "category": "connectors",
+            "area": 958.85
+        },
+        {
+            "annotation_id": 1055,
+            "category": "connectors",
+            "area": 958.85
+        }
+    ],
+    "average_bbox_area": 43493.72,
+    "annotation_type": "Grounding DINO pseudo-labels"
+}
