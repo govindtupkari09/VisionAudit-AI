@@ -46,21 +46,76 @@ document.querySelectorAll('.nav-link').forEach(link => {
 
 // IMAGE COLLECTION PREVIEW
 
-function startCollection() {
-
+async function startCollection() {
     const category = document.getElementById('image-category').value;
-
-    const target = document.getElementById('image-target').value;
-
+    const target = Number(document.getElementById('image-target').value);
     const message = document.getElementById('collection-message');
 
-    if (!target || Number(target) < 1) {
+    if (!target || target < 1) {
         message.textContent = 'Please enter a valid image target.';
         return;
     }
 
-    message.textContent =
-        `Configuration saved for ${target} ${category}. Backend integration pending.`;
+    message.textContent = 'Starting image collection...';
+
+    try {
+        const response = await fetch('http://127.0.0.1:8000/api/dataset/collect', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                category: category,
+                target: target
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || 'Failed to start collection.');
+        }
+
+        message.textContent = 'Image collection started...';
+
+        checkCollectionStatus();
+
+    } catch (error) {
+        message.textContent = 'Error: ' + error.message;
+    }
+}
+
+
+async function checkCollectionStatus() {
+    const message = document.getElementById('collection-message');
+
+    try {
+        const response = await fetch('http://127.0.0.1:8000/api/dataset/status');
+        const data = await response.json();
+
+        if (data.running) {
+            message.textContent = 'Image collection is running...';
+            setTimeout(checkCollectionStatus, 2000);
+            return;
+        }
+
+        if (data.error) {
+            message.textContent = 'Collection failed: ' + data.error;
+            return;
+        }
+
+        if (data.result) {
+            message.textContent =
+                'Collection completed! Downloaded images: ' +
+                (data.result.downloaded ?? data.result.total_downloaded ?? 0);
+            return;
+        }
+
+        message.textContent = 'Collection status: Waiting...';
+
+    } catch (error) {
+        message.textContent = 'Status error: ' + error.message;
+    }
 }
 
 

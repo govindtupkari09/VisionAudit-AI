@@ -1,4 +1,4 @@
-﻿import os
+import os
 import json
 import glob
 import time
@@ -209,8 +209,17 @@ Instructions:
 
     response = chat.send_message(prompt)
 
-    return response.text
-# -------------------------------------------------
+    print("\n========== GEMINI TOOL CALL DEBUG ==========")
+
+    for candidate in response.candidates:
+        for part in candidate.content.parts:
+            if part.function_call:
+                print(f"Tool Called: {part.function_call.name}")
+                print(f"Arguments: {part.function_call.args}")
+
+    print("============================================\n")
+
+    return response.text# -------------------------------------------------
 # DEMO: TWO TOOL-CALLING SCENARIOS
 # -------------------------------------------------
 

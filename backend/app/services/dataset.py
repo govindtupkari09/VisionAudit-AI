@@ -1,82 +1,97 @@
-import os
-import json
-import cv2
-import torch
-from torch.utils.data import Dataset, DataLoader
+from fastapi import APIRouter, BackgroundTasks, HTTPException
+from pydantic import BaseModel, Field
+from app.services.collector import collect_images, CATEGORIES, TARGETS
 
-class PCBDataset(Dataset):
-    def __init__(self, annotation_file, image_dir):
-        with open(annotation_file, "r", encoding="utf-8") as f:
-            coco = json.load(f)
+router = APIRouter(prefix="/api/dataset", tags=["Dataset"])
 
-        self.image_dir = image_dir
-        self.images = {img["id"]: img for img in coco["images"]}
-        self.categories = coco["categories"]
-        self.category_map = {
-            cat["id"]: i for i, cat in enumerate(self.categories)
-        }
-        self.samples = []
+collection_status = {
+    "running": False,
+    "result": None,
+    "error": None
+}
 
-        for ann in coco["annotations"]:
-            self.samples.append(ann)
 
-    def __len__(self):
-        return len(self.samples)
+class CollectionRequest(BaseModel):
+    category: str
+    target: int = Field(default=150, ge=1, le=500)
 
-    def __getitem__(self, index):
-        ann = self.samples[index]
-        image_info = self.images[ann["image_id"]]
 
-        path = os.path.join(self.image_dir, image_info["file_name"])
-        image = cv2.imread(path)
+def run_collection(category: str, target: int):
+    collection_status["running"] = True
+    collection_status["error"] = None
 
-        if image is None:
-            raise FileNotFoundError(path)
+    try:
+        if category == "all":
+            results = []
 
-        x, y, w, h = ann["bbox"]
-        height, width = image.shape[:2]
+            for item, query in CATEGORIES.items():
+                result = collect_images(
+                    category=item,
+                    search_query=query,
+                    limit=TARGETS[item]
+                )
+                results.append(result)
 
-        x1 = max(0, int(x))
-        y1 = max(0, int(y))
-        x2 = min(width, int(x + w))
-        y2 = min(height, int(y + h))
+            collection_status["result"] = {
+                "results": results,
+                "total_downloaded": sum(
+                    item["downloaded"] for item in results
+                ),
+                "target": sum(TARGETS.values())
+            }
 
-        crop = image[y1:y2, x1:x2]
+        else:
+            result = collect_images(
+                category=category,
+                search_query=CATEGORIES[category],
+                limit=target
+            )
 
-        if crop.size == 0:
-            crop = image
+            collection_status["result"] = result
 
-        crop = cv2.resize(crop, (128, 128))
-        crop = cv2.cvtColor(crop, cv2.COLOR_BGR2RGB)
+    except Exception as error:
+        collection_status["error"] = str(error)
 
-        tensor = torch.from_numpy(crop).float()
-        tensor = tensor.permute(2, 0, 1) / 255.0
+    finally:
+        collection_status["running"] = False
 
-        label = torch.tensor(
-            self.category_map[ann["category_id"]],
-            dtype=torch.long
+
+@router.post("/collect")
+def start_collection(
+    request: CollectionRequest,
+    background_tasks: BackgroundTasks
+):
+    if collection_status["running"]:
+        raise HTTPException(
+            status_code=409,
+            detail="Collection is already running"
         )
 
-        return tensor, label
+    category = request.category.lower()
 
+    if category not in CATEGORIES and category != "all":
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid image category"
+        )
 
-if __name__ == "__main__":
-    BASE_DIR = os.path.abspath(
-        os.path.join(os.path.dirname(__file__), "../../")
+    collection_status["result"] = None
+    collection_status["error"] = None
+
+    background_tasks.add_task(
+        run_collection,
+        category,
+        request.target
     )
 
-    annotation_file = os.path.join(
-        BASE_DIR, "dataset", "annotations",
-        "instances_pcb_processed.json"
-    )
-    image_dir = os.path.join(BASE_DIR, "dataset", "processed")
+    return {
+        "message": "Image collection started",
+        "status": "running",
+        "category": category,
+        "target": request.target
+    }
 
-    dataset = PCBDataset(annotation_file, image_dir)
-    loader = DataLoader(dataset, batch_size=8, shuffle=True)
 
-    images, labels = next(iter(loader))
-
-    print("Total samples:", len(dataset))
-    print("Image batch shape:", images.shape)
-    print("Labels shape:", labels.shape)
-    print("Crop Dataset working successfully!")
+@router.get("/status")
+def get_collection_status():
+    return collection_status
